@@ -6,4 +6,3 @@
     </picture>
   </a>
 </p>
-<p align="center"><sub>Click the café to step inside and play the music.</sub></p>
