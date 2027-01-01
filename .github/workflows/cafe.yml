@@ -1,0 +1,33 @@
+name: Café window
+
+# Redraws the README picture with Gurugram's current weather and daylight.
+on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/**", "scripts/**", ".github/workflows/cafe.yml"]
+
+permissions:
+  contents: write # push the picture to the "live" branch
+  actions: write # keep the schedule from being switched off after 60 quiet days
+
+concurrency:
+  group: cafe
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/render.mjs out
+      - name: Publish the picture
+        run: bash scripts/publish.sh out "$REMOTE"
+      - name: Keep the schedule on
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/cafe.yml/enable"

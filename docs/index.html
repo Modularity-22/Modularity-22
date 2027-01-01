@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mridul's coffee counter</title>
+<meta name="description" content="A V60 brewed in real time, with the weather over Gurugram outside the window and a jazz record on.">
+<style>
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; background: #a3a6dc; font: 500 16px/1.5 Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; transition: background 2s; }
+  #scene { width: min(100vw - 32px, (100vh - 32px) * 16 / 9); cursor: default; user-select: none; -webkit-user-select: none; }
+  #scene svg { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<main id="scene"></main>
+<script type="module">
+import { scene } from "./scene.mjs";
+import { gurugram, look, kind } from "./sky.mjs";
+import { Player } from "./music.mjs";
+
+const room = document.getElementById("scene"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const player = new Player(0.5);
+let env;
+
+function draw() {
+  const t = room.querySelector("svg")?.getCurrentTime() ?? 0;
+  room.innerHTML = scene(env, { animate: !calm.matches });
+  if (!calm.matches) room.querySelector("svg").setCurrentTime(t); // keep the brew where it was
+  document.body.style.background = look(env).wall;
+  player.weather({ rain: 0.05, storm: 0.08, drizzle: 0.025 }[kind(env)] ?? 0);
+}
+async function refresh() {
+  try { env = await gurugram(); } catch {
+    if (!env) { room.textContent = "The weather service is not answering. Trying again in a minute."; return setTimeout(refresh, 60 * 1000); }
+    env.time = Date.now(); // keep the last reading, but let the daylight move on
+  }
+  draw();
+}
+calm.addEventListener("change", () => env && draw());
+refresh();
+setInterval(refresh, 10 * 60 * 1000);
+
+// Music starts with the page. A browser that refuses sound before a visitor has interacted
+// gets it on the first click, tap or key press instead. After that, a click pauses and resumes.
+const wake = ["pointerup", "keydown"];
+const begin = () => { wake.forEach((e) => removeEventListener(e, begin)); player.start(); setTimeout(() => addEventListener("click", () => (player.playing ? player.stop() : player.start())), 400); };
+player.start().then((heard) => {
+  if (heard) addEventListener("click", () => (player.playing ? player.stop() : player.start()));
+  else wake.forEach((e) => addEventListener(e, begin));
+});
+</script>
+</body>
+</html>
