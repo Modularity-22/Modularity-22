@@ -3,6 +3,7 @@
 // Story motion is SMIL so it also runs inside GitHub's sandboxed <img>; no scripts, no fonts to load.
 
 import { look, view } from "./sky.mjs";
+import { FACE_INK, FACE_SKIN } from "./face.mjs";
 
 const INK = "#141414", W = "#ffffff", RED = "#e8412c", BLUE = "#2b58b8", WOOD = "#f0bf92", WOOD_D = "#d99a68";
 const COFFEE = "#4b2417", CREMA = "#b8713c", GREY = "#d9dbe3";
@@ -143,21 +144,22 @@ function side(sp, u0, u1, n, rad, sgn) {
 }
 const tube = (sp, u0, u1, n, rad) => soft([...side(sp, u0, u1, n, rad, 1), ...side(sp, u0, u1, n, rad, -1).reverse()]);
 
-const sleeveR = (u) => 15 + 13.5 * ease(0, 0.24, u) - 3.5 * ease(0.26, 0.55, u) + 1.5 * ease(0.6, 0.76, u);
-const foreR = (u) => mix(17, 10.5, ease(0.62, 0.98, u));
+const sleeveR = (u) => 15 + 12 * ease(0, 0.24, u);
+const armR = (u) => 18 - 1.5 * ease(0.4, 0.62, u) - 6 * ease(0.64, 0.98, u);
 const half = (v) => String(Math.round(v * 2) / 2);
-function armParts(s, e, w, skin = 0.66, hem = 0.785) {
+const HEM = 0.47; // where the sleeve ends, along the arm
+function armParts(s, e, w) {
   const sp = spine(s, e, w), unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
-  const d = unit(e, w), c = [mix(e[0], w[0], 0.36), mix(e[1], w[1], 0.36)];
-  const k = (along, across) => `${half(c[0] + d[0] * along - d[1] * across)} ${half(c[1] + d[1] * along + d[0] * across)}`;
-  const us = unit(e, s), bx = us[0] + d[0], by = us[1] + d[1], bl = Math.hypot(bx, by) || 1, bi = [bx / bl, by / bl];
+  const d = unit(e, w), us = unit(e, s), bx = us[0] + d[0], by = us[1] + d[1], bl = Math.hypot(bx, by) || 1, bi = [bx / bl, by / bl];
   const j = (out, over) => `${half(e[0] + bi[0] * out - bi[1] * over)} ${half(e[1] + bi[1] * out + bi[0] * over)}`;
+  const on = (u, r, sgn) => side(sp, u, u, 1, () => r, sgn)[0], f = ([x, y]) => `${half(x)} ${half(y)}`;
   return {
-    sleeve: tube(sp, 0, hem, 10, sleeveR),
-    cuff: `M${k(-12, -27)}Q${k(-5, 0)} ${k(-12, 27)}L${k(11, 28)}Q${k(18, 0)} ${k(11, -28)}Z`,
-    fore: tube(sp, skin, 1, 5, foreR),
-    inner: soft(side(sp, 0, 0.785, 10, (u) => sleeveR(u) + LW / 2, -1).slice(4, 7), false),
-    fold: `M${j(19, -3)}Q${j(8, -3)} ${j(0, -10)}M${j(17, 5)}Q${j(6, 6)} ${j(-3, 2)}`,
+    sleeve: tube(sp, 0, HEM, 6, sleeveR),
+    arm: tube(sp, 0.38, 1, 12, armR),
+    fore: tube(sp, 0.72, 1, 5, armR), elbow: tube(sp, 0.535, 1, 9, armR),
+    hem: `M${f(on(HEM - 0.045, 23, 1))}Q${f(on(HEM - 0.005, 0, 1))} ${f(on(HEM - 0.045, 23, -1))}`,
+    nick: `M${f(on(0.2, 9, 1))}Q${f(on(0.27, 14, 1))} ${f(on(0.35, 13, 1))}M${f(on(0.24, 12, -1))}Q${f(on(0.3, 8, -1))} ${f(on(0.37, 10, -1))}`,
+    fold: `M${j(20, 0)}Q${j(10, 1)} ${j(2, -4)}`,
   };
 }
 
@@ -199,8 +201,7 @@ function mugArm(far) {
     L("M856 430C880 424 888 434 887 446C886 456 876 460 856 458", 13), L("M856 430C880 424 888 434 887 446C886 456 876 460 856 458", 5.4, BLUE),
     S("M806 412H858L855 466Q854 474 846 474H818Q810 474 809 466Z", BLUE, LW, RJ), S("M806 412C806 405 858 405 858 412C858 419 806 419 806 412Z", W, LW, RJ), P("M811 412.500C813 408.500 851 408.500 853 412.500C850 416 814 416 811 412.500Z".replaceAll(".500", ".5"), COFFEE),
     L("M816 428L818 460", 3.2, W, RJ),
-    P(far.fore, INK, INK, 2 * LW, RJ), h(P(MUG_FIST, INK, INK, 2 * LW - 0.6, RJ)), P(far.fore, W), h(P(MUG_FIST, W) + L(MUG_LINES, 2.7, INK, RJ) + P(MUG_THUMB, W) + L(MUG_THUMB_EDGE, 4, INK, RJ)),
-    S(far.cuff, W, LW, RJ),
+    P(far.fore, INK, INK, 2 * LW, RJ), h(P(MUG_FIST, INK, INK, 2 * LW - 0.6, RJ)), P(far.elbow, W), h(P(MUG_FIST, W) + L(MUG_LINES, 2.7, INK, RJ) + P(MUG_THUMB, W) + L(MUG_THUMB_EDGE, 4, INK, RJ)),
   ].join("");
 }
 
@@ -213,56 +214,93 @@ const THUMB_EDGE = "M29 -21.5C23 -29.5 15 -33.5 5 -34C-4 -34.5 -13 -33 -14 -28C-
 const grasp = S(FIST, W, 3.8, RJ) + L(FIST_LINES, 2.7, INK, RJ) + P(THUMB, W) + L(THUMB_EDGE, 4.4, INK, RJ);
 
 // ---------------------------------------------------------------- person
+/** One lino-cutter mark: a white sliver that swells in the middle. */
+const nick = (x1, y1, x2, y2, w = 1.5, bend = 0) => {
+  const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, mx = (x1 + x2) / 2 + nx * bend, my = (y1 + y2) / 2 + ny * bend;
+  return `M${r1(x1)} ${r1(y1)}Q${r1(mx + nx * w)} ${r1(my + ny * w)} ${r1(x2)} ${r1(y2)}Q${r1(mx - nx * w)} ${r1(my - ny * w)} ${r1(x1)} ${r1(y1)}Z`;
+};
+
 function person() {
-  // torso
-  const torso = "M788 344C784 358 774 368 760 375C752 388 744 430 745 470C748 500 748 540 746 592H892C890 540 890 500 893 470C894 430 886 388 878 375C864 368 854 358 850 344Z";
   const ks = keys(armPose, [1, 1, 0.9, 0.9], 6), pose = armPose(STILL);
   const part = (name, v) => armParts(SH, [v[0], v[1]], [v[2], v[3]])[name];
   const def = (name) => `<path id="a-${name}" d="${part(name, pose)}">${an("d", ks, (v) => part(name, v))}</path>`, limb = (name, attrs) => `<use href="#a-${name}" ${attrs}/>`;
-  const ink = `fill="${INK}" stroke="${INK}" stroke-width="${2 * LW}" stroke-linejoin="round"`;
-  const line = (w) => `fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
-  const far = armParts(SH2, [960, 490], [888, 451], 0.8, 0.766);
+  const ink = `fill="${INK}" stroke="${INK}" stroke-width="${2 * LW}" stroke-linejoin="round"`, black = `fill="${INK}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
+  const line = (w, c = INK) => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+  const far = armParts(SH2, [960, 490], [888, 451]);
 
-  const apron = P("M780 430C800 438 838 438 858 430L866 470C880 474 892 478 895 486C890 520 890 556 892 592H746C748 556 748 520 743 486C746 478 758 474 772 470Z", INK, INK, 3, 'stroke-linejoin="round"')
-    + L("M783 434C778 404 780 372 794 350M855 434C860 404 858 372 844 350", 7.5);
-  const shirt = L("M819 356V432", 3) + E(819, 378, 2.6, 2.6, INK) + E(819, 402, 2.6, 2.6, INK) + L("M762 452C758 462 756 476 757 486M884 420C876 432 873 444 874 456", 3, INK, 'stroke-linecap="round"');
-  const neck = S("M793 306C795 326 795 336 792 343C802 358 836 358 846 343C844 336 843 322 845 300Z") + P("M797 318C806 332 826 336 843 322L844 332C826 344 806 340 796 330Z", INK)
-    + S("M785 343C796 358 842 358 853 343L857 352C844 370 794 370 781 352Z", W, LW, RJ) + L("M819 358V368", 3);
+  // black crew-neck tee, with the folds cut out of it in white
+  const torso = "M812 312C804 324 794 333 780 339C770 352 764 394 765 434C768 464 768 504 766 556H912C910 504 910 464 913 434C914 394 908 352 898 339C884 333 874 324 866 312Z";
+  const folds = [[802, 350, 796, 428, 1.7, -5], [884, 346, 890, 424, 1.7, 5], [820, 366, 858, 366, 1.6, 6], [812, 352, 819, 362], [868, 354, 861, 366], [781, 392, 787, 432, 1.5, -4], [784, 452, 780, 506, 1.5, 4],
+    [806, 484, 812, 522, 1.5, -3], [834, 492, 831, 524, 1.4], [858, 486, 866, 516, 1.5, 4], [890, 486, 884, 528, 1.5, -4], [874, 376, 879, 396, 1.3]].map((a) => nick(...a)).join("");
+  const sleeveFolds = [[910, 362, 930, 402, 1.7, -4], [902, 384, 913, 424, 1.6, -3], [930, 412, 940, 434, 1.3]].map((a) => nick(...a)).join("");
+  const neck = S("M816 258C819 290 818 306 811 314C814 327 826 335 839 335C852 335 864 327 867 314C860 306 859 290 862 258Z", W, 4, RJ);
+  let ribs = "";
+  for (let i = 1; i < 20; i++) { // ribbed collar
+    const a = Math.PI * (0.06 + (0.88 * i) / 20), c = Math.cos(a), q = Math.sin(a);
+    ribs += nick(839 - c * 29.5, 315 + q * 22.5, 839 - c * 32.5, 316 + q * 26.5, 0.8);
+  }
+  const collar = P(ribs, W) + L("M806 321C809 332 817 340 828 343.5C836 346 842 346 850 343.5C861 340 869 332 872 321", 1.9, W, RJ);
 
-  const on = (b) => at(DX, DY, b);
   const body = [
-    // one merged silhouette: all ink first, then all paper
-    limb("sleeve", ink), P(far.sleeve, INK, INK, 2 * LW, RJ), on(P(torso, INK, INK, 2 * LW, RJ)),
-    on(P(torso, W)), P(far.sleeve, W), limb("sleeve", `fill="${W}"`), on(shirt + apron + neck), mugArm(far),
+    limb("sleeve", black), P(torso, INK, INK, 4, RJ), P(folds, W), neck, collar,
+    P(far.arm, INK, INK, 2 * LW, RJ), P(far.arm, W), P(far.sleeve, INK, INK, 4, RJ), L(far.hem, 1.9, W, RJ), P(sleeveFolds, W), mugArm(far),
   ];
-  const near = [limb("fore", ink), limb("sleeve", `fill="${W}" clip-path="url(#near)"`), limb("inner", line(LW))];
-  return { body, limb, line, far, near, defs: ["sleeve", "fore", "inner", "cuff", "fold"].map(def).join("") };
+  return { body, limb, line, ink, black, defs: ["sleeve", "arm", "hem", "nick", "fold"].map(def).join("") };
 }
 
+// ---------------------------------------------------------------- head
+// Mridul's portrait is a flat, front-on drawing. To turn it, every traced point is treated as lying on a
+// rounded head: the nearer it is to us, the further it slides towards the dripper (left) and down.
+const YAW = 135, PITCH = 50;
+function turnPoint([x, y], u) {
+  const a = clamp((x - 966) / 520, -1, 1), v = clamp((y - 730) / 600, -1, 1);
+  const nx = 966 + (x - 966) * (1 - 0.05 * u) - u * YAW * (1 - a * a) * (v < 0 ? 1 - 0.75 * v * v : 1 - 0.15 * v * v);
+  return [nx, y + u * PITCH * (1 - v * v) * (1 - 0.35 * a * a)];
+}
+/** Re-emit a traced path (M x y l dx dy ... z) at turn u; same commands every time, so it can morph. */
+const turnTrace = (d, u) => d.replace(/M(-?\d+) (-?\d+)l([^z]*)z/g, (_, x, y, rest) => {
+  let px = +x, py = +y, [qx, qy] = turnPoint([px, py], u).map(Math.round);
+  let out = `M${qx} ${qy}l`;
+  const n = rest.match(/-?\d+/g).map(Number);
+  for (let i = 0; i < n.length; i += 2) {
+    px += n[i]; py += n[i + 1];
+    const [tx, ty] = turnPoint([px, py], u).map(Math.round);
+    out += `${i ? " " : ""}${tx - qx} ${ty - qy}`; qx = tx; qy = ty;
+  }
+  return out + "z";
+});
+/** Same for short hand-written paths with absolute M/L/C coordinates. */
+const turnLine = (d, u) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => turnPoint([+x, +y], u).map(Math.round).join(" "));
+
+// he watches the pour, and turns to us for a few seconds once the coffee is ready
+const FACE_US = [176, 177.1, 186, 187.1].map((b) => b + START);
+const turned = (t) => 1 - ease(FACE_US[0], FACE_US[1], t) + ease(FACE_US[2], FACE_US[3], t);
+function turning(d, bend, attrs) {
+  const side = bend(d, 1), front = bend(d, 0);
+  const go = MOVE ? `<animate attributeName="d" ${timing} calcMode="spline" keyTimes="0;${FACE_US.map(kt).join(";")};1" keySplines="0 0 1 1;.4 0 .6 1;0 0 1 1;.4 0 .6 1;0 0 1 1" values="${[side, side, front, front, side, side].join(";")}"/>` : "";
+  return `<path d="${side}" ${attrs}>${go}</path>`;
+}
 function head() {
-  const face = "M-43 -116C-46 -108 -46 -102 -46 -96C-50 -74 -50 -52 -47 -34C-43 -10 -28 9 -6 11C18 12 36 -4 42 -30C46 -50 46 -84 42 -116Z";
-  const hair = "M-46 -84C-54 -92 -62 -104 -56 -116C-64 -130 -52 -146 -38 -146C-32 -162 -10 -166 0 -157C14 -168 36 -162 40 -149C56 -148 66 -132 59 -119C68 -108 62 -92 54 -86C54 -76 52 -68 47 -62C42 -70 42 -82 39 -92C30 -92 22 -98 18 -106C8 -98 -6 -96 -16 -102C-22 -94 -34 -90 -40 -96C-42 -92 -44 -88 -46 -84Z";
-  const beard = "M45 -70C47 -42 42 -18 30 -2C20 10 6 15 -8 14C-26 13 -41 0 -46 -20C-47 -26 -48 -30 -48 -36C-45 -29 -41 -27 -37 -28C-34 -34 -26 -37 -20 -33C-13 -37 -3 -36 2 -28C14 -26 28 -34 35 -50C38 -58 41 -66 45 -70Z";
-  const eye = (x, y) => at(x, y, G([E(0, 0, 3.7, 4.6, INK)], 'class="blink"'));
-  return [
-    S("M40 -72C52 -84 64 -74 61 -60C59 -47 49 -40 40 -46Z") + L("M47 -68C53 -70 55 -64 52 -58", 2.6, INK, 'stroke-linecap="round"'),
-    S(face),
-    P(beard, INK, INK, 2, 'stroke-linejoin="round"'),
-    L("M-28 -17C-21 -10 -8 -10 0 -18", 4, W, 'stroke-linecap="round"'),
-    L("M-19 -72C-23 -62 -30 -52 -32 -46C-30 -42 -25 -41 -20 -42", 3.6, INK, 'stroke-linecap="round" stroke-linejoin="round"'),
-    eye(-40, -61), eye(-3, -60),
-    L("M-47 -87C-41 -92 -33 -92 -27 -88M-7 -89C0 -95 12 -95 20 -89", 5.6, INK, 'stroke-linecap="round"'),
-    E(-36, -66, 12.5, 16, "none", 3.2) + E(4, -66, 17, 17, "none", 3.2) + L("M-23.5 -69Q-18 -74 -13 -69M21 -69L42 -72", 3.2),
-    P(hair, INK, INK, 2, 'stroke-linejoin="round"'),
-    L("M-34 -128C-26 -138 -12 -142 -2 -138M12 -146C24 -148 36 -140 42 -130M-44 -112C-40 -118 -34 -120 -28 -118", 2.4, W, 'stroke-linecap="round" opacity=".9"'),
-  ].join("");
+  const gaze = (t) => {
+    const p = over(t), b = t - START, away = ease(22, 23, b) * (1 - ease(31, 32, b)) + ease(128, 129, b) * (1 - ease(141, 142, b)), us = 1 - turned(t);
+    const at = (q) => mix(mix(mix([-20, 20][q], [-29, 27][q], p), [-28, -10][q], away), 0, us);
+    return [at(0), at(1)];
+  };
+  const eye = (x, y, id, lid) => `<clipPath id="${id}">${turning(lid, turnLine, "")}</clipPath><g clip-path="url(#${id})">`
+    + follow((t) => { const [a, b] = gaze(t), [ex, ey] = turnPoint([x, y], turned(t)); return [ex + a, ey + b]; }, [1, 1], G(E(0, 0, 53, 60, INK) + E(16, -21, 16, 16, W) + E(-15, 24, 8, 8, W), 'class="blink"'), false) + "</g>";
+  return `<g transform="translate(0 13) scale(.147) translate(-966 -1300)">`
+    + turning(FACE_SKIN, turnTrace, `fill="${W}"`)
+    + eye(780, 818, "eyeL", "M630 862L676 832C694 776 728 752 768 752C797 754 820 768 842 782L868 910L630 910Z")
+    + eye(1151, 818, "eyeR", "M1254 832C1236 776 1206 752 1162 752C1133 754 1112 768 1090 782L1046 806L1046 910L1254 910Z")
+    + turning("M685 823C697 782 724 761 768 760C797 762 818 774 835 784M1245 823C1234 782 1206 761 1162 760C1133 762 1114 772 1097 784", turnLine, `fill="none" stroke="${INK}" stroke-width="21" ${RJ}`)
+    + turning(FACE_INK, turnTrace, `fill="${INK}" fill-rule="evenodd"`) + "</g>";
 }
 function headPose(t) {
-  const p = over(t), b = t - START;
+  const p = over(t), b = t - START, u = turned(t);
   // between pours he glances up at the window, then back
   const away = ease(22, 24, b) * (1 - ease(31, 33, b)) + ease(128, 130, b) * (1 - ease(141, 143, b));
-  const nod = ease(178, 178.6, b) - ease(178.6, 179.3, b) + ease(179.3, 179.8, b) - ease(179.8, 180.8, b);
-  return [818 + DX - 4 * p + 2 * away, 322 + DY + 3 * p - 2 * away + 3 * nod + 0.9 * Math.sin((2 * Math.PI * t) / (LOOP / 42)), -5 - 4 * p + 8 * away - 4 * nod];
+  const nod = ease(179, 179.6, b) - ease(179.6, 180.3, b) + ease(180.3, 180.8, b) - ease(180.8, 181.8, b);
+  return [838 - 5 * u - 6 * p + 2 * away, 286 + 2 * u + 4 * p - 3 * away + 3 * nod + 0.9 * Math.sin((2 * Math.PI * t) / (LOOP / 42)), -2 - 5 * u - 5 * p + 6 * away];
 }
 
 // ---------------------------------------------------------------- things
@@ -449,8 +487,8 @@ export function scene(env, { animate = true } = {}) {
 
   // pouring arm: forearm and palm share one outline, then the kettle, then the fingers in front of the handle
   const grip = (b) => follow(kettle, [0.5, 0.5, 0.3], `<g transform="scale(${KS})">${b}</g>`);
-  out.push(p.near[0], grip(P(PALM_D, INK, INK, 10, RJ)), p.limb("fore", `fill="${W}"`), grip(P(PALM_D, W)), p.near[1], p.near[2],
-    p.limb("cuff", `fill="${W}" stroke="${INK}" stroke-width="${LW}" stroke-linejoin="round"`), p.limb("fold", p.line(3)));
+  out.push(p.limb("arm", p.ink), grip(P(PALM_D, INK, INK, 10, RJ)), p.limb("arm", `fill="${W}"`), grip(P(PALM_D, W)), p.limb("fold", p.line(3)),
+    p.limb("sleeve", `${p.black} clip-path="url(#near)"`), p.limb("hem", p.line(1.9, W)), p.limb("nick", p.line(1.9, W)));
   out.push(grip(buono() + grasp));
   out.push(cat());
 
